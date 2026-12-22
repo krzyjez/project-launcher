@@ -84,8 +84,9 @@ public partial class EditDescriptionWindow : Window
 
     private void _NameBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
-        if (_folderFollowsName && FolderBox.IsEnabled)
-            FolderBox.Text = ProjectFolderRename.ToFolderName(ProjectName);
+        // Nazwa bez liter i cyfr ASCII (np. sama cyrylica) daje pusty katalog; wtedy pole zostaje bez zmian.
+        if (_folderFollowsName && FolderBox.IsEnabled && ProjectFolderRename.ToFolderName(ProjectName) is { Length: > 0 } folderName)
+            FolderBox.Text = folderName;
     }
 
     // Reczna zmiana katalogu na niezgodny z nazwa wylacza podazanie; powrot do zgodnego je przywraca.

@@ -11,6 +11,7 @@ public class ProjectFolderRenameTests
     [InlineData("  Brama   do tarnowa  ", "brama-do-tarnowa")]
     [InlineData("C# / .NET", "c-.net")]
     [InlineData("project_launcher 2", "project_launcher-2")]
+    [InlineData("Проект", "")]
     public void ToFolderName_builds_ascii_kebab_case(string projectName, string expected)
     {
         Assert.Equal(expected, ProjectFolderRename.ToFolderName(projectName));
@@ -65,6 +66,17 @@ public class ProjectFolderRenameTests
         var target = root.Create("nowy");
 
         Assert.NotNull(ProjectFolderRename.CheckCanMove(Path.Combine(root.Path, "brak"), Path.Combine(root.Path, "inny")));
+        Assert.NotNull(ProjectFolderRename.CheckCanMove(source, target));
+    }
+
+    [Fact]
+    public void CheckCanMove_rejects_target_that_is_a_file()
+    {
+        using var root = new TempDirectory();
+        var source = root.Create("stary");
+        var target = Path.Combine(root.Path, "nowy");
+        File.WriteAllText(target, "plik");
+
         Assert.NotNull(ProjectFolderRename.CheckCanMove(source, target));
     }
 

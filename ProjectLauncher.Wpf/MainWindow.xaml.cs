@@ -1021,6 +1021,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (saved && updated is not null)
         {
             _ = _RefreshGitStatusesAsync([updated]);
+            _MoveClaudeState(oldPath, newPath);
             return;
         }
 
@@ -1034,25 +1035,51 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             MessageBox.Show(this, $"Katalog zostal przeniesiony do:\n{newPath}\n\nale rejestr nadal wskazuje:\n{oldPath}\n\nPrzeniesienie z powrotem sie nie udalo: {exception.Message}", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+
+        // Lambda zdazyla zmienic obiekt w pamieci, a plik rejestru nie zostal zapisany; bez ponownego wczytania
+        // nastepny zapis wpisalby do rejestru niezapisana sciezke.
+        _TryReloadProjects();
+    }
+
+    // Przenosi pamiec i sesje Claude Code na nowa sciezke projektu; niepowodzenie nie cofa zmiany katalogu, tylko jest zglaszane.
+    private void _MoveClaudeState(string oldPath, string newPath)
+    {
+        try
+        {
+            var leftovers = ClaudeProjectState.Move(oldPath, newPath, ClaudeProjectState.GetProjectsRoot());
+            if (leftovers.Count > 0)
+                MessageBox.Show(this,
+                    "Dane Claude Code przeniesione, ale ponizsze pliki maja juz odpowiedniki pod nowa sciezka i zostaly w starym katalogu:\n\n" + string.Join("\n", leftovers),
+                    "Projekty", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this,
+                $"Katalog projektu zostal przeniesiony, ale danych Claude Code (pamiec, sesje) nie udalo sie w calosci przeniesc:\n{exception.Message}\n\nSa w:\n{ClaudeProjectState.GetProjectsRoot()}",
+                "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     // Po potwierdzeniu uzytkownika przenosi katalog projektu; false, gdy uzytkownik zrezygnowal albo przeniesienie sie nie udalo.
     private bool _TryMoveProjectFolder(string oldPath, string newPath)
     {
+        var claudeNote = ClaudeProjectState.Exists(oldPath, ClaudeProjectState.GetProjectsRoot())
+            ? "\n\nPamiec i sesje Claude Code tego projektu tez zostana przeniesione."
+            : "";
         var confirm = MessageBox.Show(this,
-            $"Zmienic katalog projektu?\n\nz:   {oldPath}\nna:  {newPath}\n\nZamknij wczesniej VS Code i terminale otwarte w tym katalogu.\nAnuluj = nic nie zostanie zapisane.",
+            $"Zmienic katalog projektu?\n\nz:   {oldPath}\nna:  {newPath}{claudeNote}\n\nZamknij wczesniej VS Code, terminale i sesje agentow otwarte w tym katalogu.\nAnuluj = nic nie zostanie zapisane.",
             "Projekty", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.OK)
             return false;
 
-        if (ProjectFolderRename.CheckCanMove(oldPath, newPath) is { } problem)
-        {
-            MessageBox.Show(this, problem + "\n\nNic nie zostalo zapisane.", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return false;
-        }
-
         try
         {
+            if (ProjectFolderRename.CheckCanMove(oldPath, newPath) is { } problem)
+            {
+                MessageBox.Show(this, problem + "\n\nNic nie zostalo zapisane.", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+
             Directory.Move(oldPath, newPath);
             return true;
         }
