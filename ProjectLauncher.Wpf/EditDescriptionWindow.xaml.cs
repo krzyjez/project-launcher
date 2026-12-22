@@ -8,6 +8,9 @@ public partial class EditDescriptionWindow : Window
 {
     private string selectedColor = "#FF6B1A";
 
+    // Pole katalogu podaza za nazwa tylko wtedy, gdy byly dotad zgodne; inaczej zmiana nazwy nie rusza katalogu.
+    private bool _folderFollowsName;
+
     public EditDescriptionWindow(ProjectItem project)
         : this(project, isNewProject: false)
     {
@@ -23,6 +26,7 @@ public partial class EditDescriptionWindow : Window
         TagsBox.Text = string.Join(", ", project.Tags);
         DescriptionBox.Text = project.Description;
         UpdateColorPreview();
+        _InitFolder(project, isNewProject);
 
         if (isNewProject)
         {
@@ -52,6 +56,45 @@ public partial class EditDescriptionWindow : Window
 
     public string DescriptionText => DescriptionBox.Text.Trim();
 
+    /// <summary>Nowa nazwa katalogu projektu; null, gdy katalogu nie mozna tu zmieniac (nowy projekt albo katalog nie istnieje)</summary>
+    public string? FolderName => FolderPanel.Visibility == Visibility.Visible && FolderBox.IsEnabled ? FolderBox.Text.Trim() : null;
+
+    // Pokazuje pole katalogu tylko przy edycji istniejacego katalogu; przy dodawaniu katalog wybiera sie osobno.
+    private void _InitFolder(ProjectItem project, bool isNewProject)
+    {
+        if (isNewProject)
+        {
+            FolderPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var path = project.Path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
+        var parent = System.IO.Path.GetDirectoryName(path);
+        FolderBox.Text = System.IO.Path.GetFileName(path);
+
+        if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(FolderBox.Text) || !System.IO.Directory.Exists(path))
+        {
+            FolderBox.IsEnabled = false;
+            FolderHint.Text = "Katalog nie istnieje, wiec nie mozna zmienic jego nazwy.";
+            return;
+        }
+
+        FolderHint.Text = $"W katalogu {parent}. Zmiana nazwy przeniesie katalog po potwierdzeniu.";
+    }
+
+    private void _NameBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        // Nazwa bez liter i cyfr ASCII (np. sama cyrylica) daje pusty katalog; wtedy pole zostaje bez zmian.
+        if (_folderFollowsName && FolderBox.IsEnabled && ProjectFolderRename.ToFolderName(ProjectName) is { Length: > 0 } folderName)
+            FolderBox.Text = folderName;
+    }
+
+    // Reczna zmiana katalogu na niezgodny z nazwa wylacza podazanie; powrot do zgodnego je przywraca.
+    private void _FolderBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        _folderFollowsName = FolderBox.Text.Trim() == ProjectFolderRename.ToFolderName(ProjectName);
+    }
+
     private void ColorPickerButton_Click(object sender, RoutedEventArgs e)
     {
         var picker = new ColorPickerWindow(ProjectColor)
@@ -77,6 +120,12 @@ public partial class EditDescriptionWindow : Window
         if (!IsValidColor(ProjectColor))
         {
             MessageBox.Show(this, "Kolor musi miec format #RRGGBB.", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (FolderName is { } folderName && ProjectFolderRename.ValidateFolderName(folderName) is { } folderError)
+        {
+            MessageBox.Show(this, folderError, "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

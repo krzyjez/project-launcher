@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Edytuj projekt"
         Width="620"
-        Height="570"
+        Height="640"
         WindowStartupLocation="CenterOwner"
         Background="#090A0F"
         Foreground="#F7F2E8"
@@ -64,6 +64,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -89,7 +90,7 @@
                            Foreground="{StaticResource TextMuted}"
                            FontSize="12"
                            Margin="0,0,0,5" />
-                <TextBox x:Name="NameBox" />
+                <TextBox x:Name="NameBox" TextChanged="_NameBox_TextChanged" />
             </StackPanel>
 
             <StackPanel Grid.Column="1">
@@ -123,7 +124,20 @@
             </StackPanel>
         </Grid>
 
-        <StackPanel Grid.Row="2" Margin="0,0,0,12">
+        <StackPanel x:Name="FolderPanel" Grid.Row="2" Margin="0,0,0,12">
+            <TextBlock Text="Katalog"
+                       Foreground="{StaticResource TextMuted}"
+                       FontSize="12"
+                       Margin="0,0,0,5" />
+            <TextBox x:Name="FolderBox" TextChanged="_FolderBox_TextChanged" />
+            <TextBlock x:Name="FolderHint"
+                       Foreground="{StaticResource TextMuted}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Margin="0,5,0,0" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Margin="0,0,0,12">
             <TextBlock Text="Imiona agentow"
                        Foreground="{StaticResource TextMuted}"
                        FontSize="12"
@@ -135,7 +149,7 @@
                        Margin="0,5,0,0" />
         </StackPanel>
 
-        <StackPanel Grid.Row="3" Margin="0,0,0,12">
+        <StackPanel Grid.Row="4" Margin="0,0,0,12">
             <TextBlock Text="Tagi"
                        Foreground="{StaticResource TextMuted}"
                        FontSize="12"
@@ -147,7 +161,7 @@
                        Margin="0,5,0,0" />
         </StackPanel>
 
-        <StackPanel Grid.Row="4" Margin="0,0,0,12">
+        <StackPanel Grid.Row="5" Margin="0,0,0,12">
             <TextBlock Text="Opis"
                        Foreground="{StaticResource TextMuted}"
                        FontSize="12"
@@ -155,12 +169,12 @@
         </StackPanel>
 
         <TextBox x:Name="DescriptionBox"
-                 Grid.Row="5"
+                 Grid.Row="6"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto" />
 
-        <StackPanel Grid.Row="6"
+        <StackPanel Grid.Row="7"
                     Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     Margin="0,14,0,0">
