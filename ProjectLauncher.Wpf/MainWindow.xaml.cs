@@ -988,12 +988,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (dialog.ShowDialog() != true)
             return;
 
+        var oldPath = project.Path;
+        var newPath = oldPath;
+        var trimmedPath = oldPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (dialog.FolderName is { } folderName && !string.Equals(folderName, Path.GetFileName(trimmedPath), StringComparison.Ordinal))
+        {
+            newPath = Path.Combine(Path.GetDirectoryName(trimmedPath)!, folderName);
+            if (!_TryMoveProjectFolder(oldPath, newPath))
+                return;
+        }
+
         // W czasie dialogu rejestr mogl zostac przeladowany, wiec zmiany trafiaja do aktualnego obiektu projektu.
-        _UpdateRegistry(projects =>
+        ProjectItem? updated = null;
+        var saved = _UpdateRegistry(projects =>
         {
             if (_FindByPath(projects, project) is not { } current)
                 return false;
 
+            updated = current;
+            current.Path = newPath;
             current.Name = dialog.ProjectName;
             current.Color = dialog.ProjectColor;
             current.AgentNames = dialog.AgentNames;
@@ -1001,6 +1014,55 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             current.Description = dialog.DescriptionText;
             return true;
         });
+
+        if (newPath == oldPath)
+            return;
+
+        if (saved && updated is not null)
+        {
+            _ = _RefreshGitStatusesAsync([updated]);
+            return;
+        }
+
+        // Rejestr nie przyjal nowej sciezki, wiec cofamy przeniesienie, zeby projekt nie wskazywal na nieistniejacy katalog.
+        try
+        {
+            Directory.Move(newPath, oldPath);
+            MessageBox.Show(this, $"Zmiany nie zostaly zapisane w rejestrze, wiec katalog wrocil na miejsce:\n{oldPath}", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"Katalog zostal przeniesiony do:\n{newPath}\n\nale rejestr nadal wskazuje:\n{oldPath}\n\nPrzeniesienie z powrotem sie nie udalo: {exception.Message}", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    // Po potwierdzeniu uzytkownika przenosi katalog projektu; false, gdy uzytkownik zrezygnowal albo przeniesienie sie nie udalo.
+    private bool _TryMoveProjectFolder(string oldPath, string newPath)
+    {
+        var confirm = MessageBox.Show(this,
+            $"Zmienic katalog projektu?\n\nz:   {oldPath}\nna:  {newPath}\n\nZamknij wczesniej VS Code i terminale otwarte w tym katalogu.\nAnuluj = nic nie zostanie zapisane.",
+            "Projekty", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.OK)
+            return false;
+
+        if (ProjectFolderRename.CheckCanMove(oldPath, newPath) is { } problem)
+        {
+            MessageBox.Show(this, problem + "\n\nNic nie zostalo zapisane.", "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        try
+        {
+            Directory.Move(oldPath, newPath);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this,
+                $"Nie udalo sie przeniesc katalogu:\n{exception.Message}\n\nNajczesciej katalog jest otwarty w VS Code, terminalu albo pracuje w nim agent. Zamknij je i sprobuj ponownie. Nic nie zostalo zapisane.",
+                "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)

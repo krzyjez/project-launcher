@@ -1,3 +1,9 @@
+# 1.1.3 2026-12-22 14:28
+- Okno edycji projektu ma pole `Katalog`; zmiana nazwy katalogu przenosi katalog projektu po potwierdzeniu i zapisuje nowa sciezke w rejestrze.
+- Pole `Katalog` podaza za nazwa projektu, gdy byly dotad zgodne (male litery, myslniki, bez polskich znakow); reczna zmiana wylacza podazanie.
+- Przeniesienie jest blokowane, gdy katalog docelowy istnieje, repozytorium ma dodatkowe worktree, katalog sam jest worktree albo Windows nie pozwala go przeniesc; wtedy nic nie jest zapisywane. Gdy zapis rejestru sie nie uda, katalog wraca na miejsce.
+- Nowa klasa `ProjectFolderRename` w `ProjectLauncher.Core` z testami nazwy, walidacji i warunkow przeniesienia.
+
 # 1.1.2 2026-07-28 17:04
 - Wysokosc okna dopasowuje sie do liczby projektow (`SizeToContent`) i jest ograniczona uzyteczna wysokoscia ekranu zamiast stalymi 720 px, wiec przewijanie listy wlacza sie dopiero po wypelnieniu monitora.
 - Margines okna wzgledem obszaru roboczego zmniejszony z 48 px do 16 px.
