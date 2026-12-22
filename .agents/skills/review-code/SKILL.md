@@ -1,10 +1,12 @@
 ---
 name: review-code
 description: Użyj, gdy chcesz wykonać krytyczny przegląd zmian w kodzie, całego repozytorium albo wybranego fragmentu projektu. Jeśli zakres nie jest jednoznaczny, agent ma go potwierdzić.
-info: Komenda wspólna do rygorystycznego code review z naciskiem na poprawność, architekturę, testy i ryzyka typowe dla kodu generowanego przez AI.
-implicit-invocation: false
-version: 7
-modified-date: 2026-09-25
+version: 9
+modified-date: 2026-10-12
+metadata:
+  source_component: "components/code/review-code-cmd.md"
+  source_version: 9
+  source_modified_date: 2026-10-12
 ---
 
 
@@ -250,6 +252,10 @@ Jeśli takie pliki istnieją, dopasuj je do wykrytego stacku, na przykład:
 - dla Fluttera użyj `review-code-flutter.md`
 
 Jeśli nie istnieją, wykonaj review bez nich i nie zgaduj brakujących kryteriów specyficznych dla technologii.
+
+Niektóre technologie mają własny lokalny skill z zasadami zamiast pliku pomocniczego. Dla kodu React użyj skilla `react-rules` wraz z jego plikami towarzyszącymi, jeśli jest zainstalowany w projekcie.
+
+Normy projektu z `docs/rules/` mają pierwszeństwo przed tymi perspektywami ogólnymi.
 
 ## Krok 7: Skalibruj wagę problemów
 

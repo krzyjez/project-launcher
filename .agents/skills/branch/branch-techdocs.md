@@ -19,7 +19,7 @@ branch review --complete --body-file <path> --result passed|issues --reviewer <n
 branch finish --message-file <path> [--accept-issues <reason>]
 branch fork <fork-name> "<description>" [--no-open]
 branch merge <fork-name> --message-file <path> [--accept-issues <reason>]
-branch remove <fork-name>
+branch remove <fork-name> [--force]
 branch active-window
 ```
 
@@ -27,9 +27,7 @@ Pełną składnię i bieżące komunikaty sprawdzaj przez `branch help <command>
 
 ## Imię agenta
 
-Agent powinien znać swoje imię z `init-session`.
-
-Jeśli imienia nie ma w kontekście, użyj awaryjnie:
+Imię agenta pobieraj przed każdym `branch step-begin`, a nie z pamięci - użytkownik może je zmienić w trakcie sesji (w Claude wbudowanym `/rename`, które `agent-signal` przejmuje przy następnej wiadomości):
 
 ```powershell
 agent-signal get-name <sessionId>
@@ -37,12 +35,14 @@ agent-signal get-name <sessionId>
 
 W Codexie można pominąć argument tylko przy dostępnej zmiennej CODEX_THREAD_ID. W Claude podaj identyfikator własnej sesji, ustalony z kontekstu sesji lub ścieżki jej transkryptu. Nie wybieraj ID na podstawie ostatniej aktywności w repo; jeśli nie znasz własnego ID, zgłoś brak tej informacji zamiast zgadywać.
 
-Od tego momentu używaj tego samego imienia w:
+Zwrócone imię podaj w:
 
 ```powershell
 branch step-begin <name>
 branch step-end <name> "<description>"
 ```
+
+Krok zamykaj tym samym imieniem, którym go otwarto, także gdy imię zmieniło się w trakcie kroku.
 
 Nie używaj `--noname`. `branch finish` nie zwalnia imienia agenta.
 
@@ -105,7 +105,7 @@ Standardowe adresy HTTPS/SSH `github.com` wybierają PR, pozostałe repozytoria 
 
 `finish` wymaga aktualnej oceny całego zakresu. Nie wyłącza całego `.workai/reviews/` z porównania: po ocenie dopuszcza tylko jej własny raport. Baza i pozostałe treści muszą odpowiadać review. `issues` wymaga jawnej decyzji użytkownika przekazanej przez `--accept-issues <reason>`; opcja nie pomija nowego kodu ani wymagań GitHuba.
 
-Program sprawdza wynik przed lokalnym squash-merge lub scaleniem PR-a. Ochrona GitHuba nadal obowiązuje, a ręczny merge w przeglądarce nie jest blokowany dodatkowym checkiem agenta. Po scaleniu CLI aktualizuje bazę fast-forward i usuwa lokalny branch. Raporty zostają. Przerwane sprzątanie można ponowić przez `finish`.
+Program sprawdza wynik przed lokalnym scaleniem lub scaleniem PR-a; w obu przypadkach powstaje commit scalający, który zachowuje kroki gałęzi w historii. Ochrona GitHuba nadal obowiązuje, a ręczny merge w przeglądarce nie jest blokowany dodatkowym checkiem agenta. Po scaleniu CLI aktualizuje bazę fast-forward i usuwa lokalny branch. Raporty zostają. Przerwane sprzątanie można ponowić przez `finish`.
 
 ## Forki
 
@@ -115,7 +115,7 @@ Relację fork → rodzic trzyma cecha `Kind: fork` w markerze forka oraz wersjon
 
 W worktree forka obowiązuje zwykły rytm `step-begin` / `step-end` / `flush` / `review`, z jedną różnicą: review jest zawsze lokalne — bez pusha i bez PR-a, nawet w repozytorium powiązanym z GitHubem. Ruch gałęzi rodzica nie unieważnia oceny forka, bo całość po scaleniu przechodzi jeszcze review rodzica przed `finish`. Zmiana kodu samego forka po ocenie nadal wymaga nowego review.
 
-`merge` i `remove` usuwają katalog forka przed wszystkim innym. Gdy okno forka jest otwarte, niczego nie zmieniają i kończą się kodem 1 z prośbą o zamknięcie okna VS Code oraz powtórzenie komendy. Nazwa spoza `forks.json` zawsze kończy się błędem i niczego nie kasuje. `merge` odmawia też, gdy fork ma niezapisaną pracę — scalenie bierze tylko commity. Po nieudanym commicie scalenia gałąź i wpis zostają, a powtórzony `merge` odtwarza katalog forka.
+`merge` i `remove` usuwają katalog forka przed wszystkim innym. Gdy okno forka jest otwarte, niczego nie zmieniają i kończą się kodem 1 z prośbą o zamknięcie okna VS Code oraz powtórzenie komendy. Wyjątkiem jest `branch remove <fork> --force`: porzuca fork mimo otwartego okna, odłącza katalog od Gita, a sam katalog kasuje przy kolejnym `branch status`, `fork` albo `remove`. Nazwa spoza `forks.json` zawsze kończy się błędem i niczego nie kasuje. `merge` odmawia też, gdy fork ma niezapisaną pracę — scalenie bierze tylko commity. Po nieudanym commicie scalenia gałąź i wpis zostają, a powtórzony `merge` odtwarza katalog forka.
 
 ## Zwięzły raport review
 
@@ -124,7 +124,7 @@ Raport służy użytkownikowi do wychwycenia błędów przed scaleniem. Dokładn
 1. Zacznij od `**Wynik: ...**` i jednego zdania wyjaśniającego, co wymaga poprawy przed scaleniem lub że nie znaleziono problemów. Użyj werdyktu `passed`, `issues` albo `incomplete`, zgodnego z faktycznym zakresem oceny.
 2. `**Cel:**` — jedno lub dwa zdania: przegląd ogólny czy konkretnego aspektu, jakie zachowania i ryzyka oceniano. Nie wyliczaj plików, liczby commitów ani statystyk diffu. Ocena jednego aspektu nie zastępuje wymaganego przeglądu całej gałęzi; brak oceny istotnej części zakresu oznacza `incomplete`.
 3. `## Problemy` — numerowana lista od najważniejszych. Każda uwaga zawiera wagę, rodzaj (`strategiczne` albo `techniczne`), krótki tytuł, warunek wystąpienia i skutek, link do konkretnego miejsca oraz kierunek naprawy. Zachowaj dowód potrzebny do zrozumienia błędu; odróżniaj odtworzenie problemu od wniosku z kodu. Nie dodawaj kosmetycznych uwag, ogólnych zaleceń ani minimalnej liczby znalezisk. Gdy problemów nie ma, pomiń sekcję.
-4. `## Sprawdzenia i ograniczenia` — krótko podaj faktyczne wyniki weryfikacji i luki wpływające na pewność oceny. Opisz pominięte obszary ich funkcją, bez spisu plików. Istotne ograniczenie konkretnej uwagi umieść przy niej, bez powtarzania go tutaj.
+4. `## Sprawdzenia i ograniczenia` — krótko podaj faktyczne wyniki weryfikacji i luki wpływające na pewność oceny. Wymień nazwy zastosowanych list kontrolnych (technologicznych i `docs/rules` projektu), jeśli zlecenie je podało. Opisz pominięte obszary ich funkcją, bez spisu plików. Istotne ograniczenie konkretnej uwagi umieść przy niej, bez powtarzania go tutaj.
 
 Rodzaj uwagi mówi, kto ją rozstrzyga, i jest niezależny od wagi:
 
@@ -137,8 +137,8 @@ Rodzaj nie wpływa na werdykt. W wyborze między `passed` a `issues` każda uwag
 
 Nie dodawaj własnego tytułu H1 (tworzy go CLI), sekcji metody, wykazu przeczytanego kontekstu, pochwał ani końcowego powtórzenia werdyktu. SHA, daty, identyfikatory recenzenta i PR należą do YAML tworzonego przez CLI; nie powtarzaj ich w treści. Nie wymagaj wersji pluginu lub modelu w raporcie. Regułę projektu cytuj tylko wtedy, gdy uzasadnia konkretną uwagę.
 
-Główny agent sprawdza zgodność wyniku z oceną subagenta i usuwa powtórzenia przed zapisem. Nie zmienia werdyktu, wagi, dowodów ani istotnych ograniczeń w celu skrócenia tekstu. Niejasności wyjaśnia z recenzentem. Samo skrócenie raportu nie upoważnia do uznania niepełnej oceny za ukończoną.
+Główny agent sprawdza zgodność wyniku z oceną subagenta i usuwa powtórzenia przed zapisem. Raporty kilku recenzentów scala w jeden raport według tego kontraktu, bez osobnych sekcji dla każdego recenzenta. Nie zmienia werdyktu, wagi, dowodów ani istotnych ograniczeń w celu skrócenia tekstu. Niejasności wyjaśnia z recenzentem. Samo skrócenie raportu nie upoważnia do uznania niepełnej oceny za ukończoną.
 
 ## Podsumowanie dla finish
 
-Podsumowanie dla `finish`: plik UTF-8 z tytułem w pierwszej linii, pustą linią i opisem końcowych zmian oraz weryfikacji. Agent przygotowuje go na podstawie diffu, celu i review, bez komasowania opisów kroków. Wywołanie: `branch finish --message-file <plik>`. Lokalnie wiadomość trafia do `git commit -F`, a w GitHubie przez plik JSON do API squash merge. Brak lub błędny opis blokuje nowe scalanie; pusty workflow i sprzątanie po już wykonanym merge nie wymagają pliku. Przerwanie przed commitem z pozostawionymi zmianami na bazie nadal wymaga sprawdzenia stanu i dokończenia commita przed ponowieniem finish.
+Podsumowanie dla `finish`: plik UTF-8 z tytułem w pierwszej linii, pustą linią i opisem końcowych zmian oraz weryfikacji. Agent przygotowuje go na podstawie diffu, celu i review, bez komasowania opisów kroków. Wywołanie: `branch finish --message-file <plik>`. Lokalnie wiadomość trafia do `git commit -F` commitu scalającego, a w GitHubie przez plik JSON do API scalenia metodą merge. Brak lub błędny opis blokuje nowe scalanie; pusty workflow i sprzątanie po już wykonanym merge nie wymagają pliku. Przerwanie przed commitem: gdy scalenie jest w toku (`MERGE_HEAD`), można je dokończyć przez `git commit --no-edit` albo przerwać przez `git merge --abort`; same pozostałości bez `MERGE_HEAD` cofa się powrotem na gałąź roboczą (`git checkout -f <gałąź>`), nigdy commitem na bazie. Potem ponawia się finish.

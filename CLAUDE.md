@@ -104,11 +104,11 @@ These guidelines are working if: fewer unnecessary changes in diffs, fewer rewri
 4. Nie używaj linków typu `file+`, `vscode-resource`, `webview` ani innych linków UI lub przeglądarkowych.
 5. Strukturyzuj odpowiedzi w sposób, który pozwala użytkownikowi łatwo odwołać się do konkretnego fragmentu. Jeśli treść ma formę listy, planu, zestawu uwag, rekomendacji albo kilku wariantów, używaj oznaczeń numerycznych umożliwiających wskazanie konkretnej pozycji.
 
-# branch-multisession v.10
+# branch-multisession v.11
 
-1. Zanim zmienisz jakikolwiek plik, zawsze wykonaj `branch step-begin "<name>"`. Jeśli nie znasz `name`, wywołaj `agent-signal get-name <sessionId>` - otrzymasz wtedy imię agenta i zapamiętaj je na czas sesji. W Codexie można pominąć argument tylko przy dostępnej zmiennej CODEX_THREAD_ID. W Claude podaj identyfikator własnej sesji, ustalony z kontekstu sesji lub ścieżki jej transkryptu. Nie wybieraj ID na podstawie ostatniej aktywności w repo; jeśli nie znasz własnego ID, zgłoś brak tej informacji zamiast zgadywać.
+1. Zanim zmienisz jakikolwiek plik, zawsze wykonaj `branch step-begin "<name>"`. Imię `name` pobieraj przed każdym `step-begin` przez `agent-signal get-name <sessionId>`, a nie z pamięci - użytkownik może zmienić imię agenta w trakcie sesji (w Claude wbudowanym `/rename`). W Codexie można pominąć argument tylko przy dostępnej zmiennej CODEX_THREAD_ID. W Claude podaj identyfikator własnej sesji, ustalony z kontekstu sesji lub ścieżki jej transkryptu. Nie wybieraj ID na podstawie ostatniej aktywności w repo; jeśli nie znasz własnego ID, zgłoś brak tej informacji zamiast zgadywać.
 
-2. Po zakończeniu zmian w repo zawsze wykonaj `branch step-end "<name>" "<desc>"`, używając tego samego imienia <name>.
+2. Po zakończeniu zmian w repo zawsze wykonaj `branch step-end "<name>" "<desc>"`, używając tego samego imienia <name> - także wtedy, gdy imię zmieniło się w trakcie kroku.
 
 3. Opis przekazywany do `step-end` jest po polsku opisuje dokonane zmiany.
 
@@ -120,7 +120,11 @@ These guidelines are working if: fewer unnecessary changes in diffs, fewer rewri
 
 7. Nie otwieraj kroku agenta wokół wywołań samego programu `branch` ani review wykonywanego wyłącznie przez odczyt kodu. `branch review` i `branch finish` wymagają zamkniętych kroków; same zapisują swoje raporty i metadane. Zwykłe poprawki kodu nadal wymagają `step-begin` oraz `step-end`.
 
-# coding v.2
+# coding v.3
+
+## Normy projektu
+
+Normy konkretnego projektu - architektura, zasady kodowania, testy, specyfika jego technologii i platform - leżą w `docs/rules/` repozytorium, po jednym pliku na obszar. Czytaj je przed pisaniem i przy ocenie kodu z danego obszaru. Przy sprzeczności mają pierwszeństwo przed regułami ogólnymi i skillami technologicznymi.
 
 ## Język kodowania
 

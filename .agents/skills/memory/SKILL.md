@@ -1,10 +1,12 @@
 ---
 name: memory
 description: Aktualizuj plik `project-memory.md` w katalogu głównym projektu, zapisując trwałe lub półtrwałe decyzje, ważny kontekst, pułapki, źródła prawdy i operacyjne konwencje projektu.
-info: Komenda wspólna. Może być kopiowana do projektów bez zmian albo z bardzo małymi lokalnymi doprecyzowaniami.
-implicit-invocation: true
-version: 2
-modified-date: 2026-04-03
+version: 3
+modified-date: 2026-10-20
+metadata:
+  source_component: "components/common/memory-cmd.md"
+  source_version: 3
+  source_modified_date: 2026-10-20
 ---
 
 # Memory
@@ -95,9 +97,17 @@ Jeśli informacja pasuje do kilku sekcji, wybierz jedną tę, w której będzie 
 
 ## Daty i historia
 
-- Główną osią ma być temat, nie data.
-- Datę dodawaj tylko wtedy, gdy naprawdę pomaga zrozumieć zmianę decyzji albo kolejność ustaleń.
+- Główną osią ma być temat, nie data. Data z metryczki (niżej) służy przeglądowi, nie porządkowaniu pliku.
 - Nie zamieniaj `project-memory.md` w dziennik sesji.
+
+## Metryczka wpisu
+
+Każdy nowy albo zmieniony wpis kończ metryczką w nawiasach kwadratowych: datą i źródłem wpisu.
+
+- `[2026-10-20 decyzja]` - ustalenie podjęte albo potwierdzone przez użytkownika,
+- `[2026-10-20 wniosek]` - wniosek agenta, np. pułapka odkryta w trakcie pracy.
+
+Metryczka mówi przeglądowi, co wolno zaproponować do usunięcia łatwiej: wniosek agenta można usunąć, gdy przestał być prawdziwy; decyzję użytkownika - tylko za jego zgodą. Wpisów bez metryczki nie uzupełniaj hurtem; przy przeglądzie traktuj je jak decyzje. Gdy poprawiasz bez potwierdzenia użytkownika wpis oznaczony `decyzja` albo wpis bez metryczki, zostaw metryczkę bez zmian (wpis bez metryczki zostaje bez niej), żeby nie obniżyć jego ochrony; gdy użytkownik potwierdził zmianę, wpisz nową datę.
 
 ## Styl wpisów
 
@@ -109,6 +119,28 @@ Jeśli informacja pasuje do kilku sekcji, wybierz jedną tę, w której będzie 
 - Przy konflikcie z aktualnym kodem lub nowszym ustaleniem nie konserwuj starej informacji tylko dlatego, że była kiedyś zapisana.
 - Nie wklejaj kodu do `project-memory.md`.
 - Jeśli trwała norma projektu ma własny dokument, nie duplikuj jej tutaj; zapisz tu tylko wyjątek, kontekst albo odwołanie do źródła prawdy.
+
+## Budżet i przegląd
+
+Budżet pliku to ok. 15 kB. Mierz rozmiar w bajtach, nie w liniach - jedna długa linia potrafi ważyć tyle co cały plik.
+
+Po zapisie sprawdź rozmiar pliku. Jeśli przekracza budżet, napisz użytkownikowi jedną linią, ile waży plik, i zaproponuj przegląd. Przegląd wykonuj też na polecenie użytkownika.
+
+Przegląd:
+
+1. Dla każdego wpisu wybierz jedną ocenę:
+   - `zostaje`,
+   - `nieaktualne` - sprzeczne z kodem, zastąpione nowszym ustaleniem albo będące raportem z sesji, a nie trwałą wiedzą,
+   - `duplikat` - powtarza inny wpis w tym pliku; zostaje jeden z nich,
+   - `wynika z kodu lub dokumentu` - ta sama treść jest w kodzie albo w dokumencie projektu; wpis zastąp odwołaniem do tego dokumentu (jedna linia w `Sources Of Truth`, np. „struktura bazy: `docs/backend/database-structure.md`”), bo bez odwołania agent nie dowie się, że ta wiedza gdzieś jest,
+   - `do przeniesienia` - wpis słuszny, ale jego miejsce jest w innym pliku: w `docs/rules`, w regule, w istniejącym dokumencie tematycznym projektu, w lokalnym skillu projektu, a pomysł do zrealizowania - w `todo.md`; wskaż dokąd,
+   - `do skrócenia` - wpis słuszny, ale rozwlekły.
+2. Zanim zaproponujesz usunięcie albo przeniesienie wpisu, sprawdź, czy inne pliki projektu nie odsyłają do niego (np. „opisane w `project-memory.md`”); takie odesłanie trzeba poprawić razem z wpisem.
+3. Pokaż użytkownikowi listę wpisów do zmiany z oceną i krótkim uzasadnieniem, pogrupowaną według oceny. Wpisów `zostaje` nie wypisuj pojedynczo - wystarczy ich liczba.
+4. W osobnym punkcie wypisz sprzeczności: między wpisami oraz między wpisem a regułami projektu (`AGENTS.md`, `CLAUDE.md`, `docs/rules`). Nie rozstrzygaj ich - decyduje użytkownik.
+5. Jeśli nawet po przyjęciu wszystkich propozycji plik przekroczy budżet, powiedz to i wskaż, co jeszcze dałoby się przenieść. Drugiej rundy nie wykonuj bez polecenia.
+6. Zmieniaj plik dopiero po akceptacji listy przez użytkownika, w zakresie, który zaakceptował. Przeniesienie do innego pliku to osobna zmiana tamtego pliku - zaproponuj ją, ale wykonaj dopiero po zgodzie.
+7. Na koniec podaj rozmiar pliku przed i po przeglądzie.
 
 ## Zasada końcowa
 
