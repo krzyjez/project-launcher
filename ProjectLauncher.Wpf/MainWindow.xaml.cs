@@ -1037,7 +1037,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         // Lambda zdazyla zmienic obiekt w pamieci, a plik rejestru nie zostal zapisany; bez ponownego wczytania
-        // nastepny zapis wpisalby do rejestru niezapisana sciezke.
+        // nastepny zapis wpisalby do rejestru niezapisana sciezke. Sciezke przywracamy tez recznie, bo wczytanie
+        // moze sie nie udac z tego samego powodu co zapis, a karta nie powinna wskazywac cofnietego katalogu.
+        if (updated is not null)
+            updated.Path = oldPath;
         _TryReloadProjects();
     }
 
@@ -1054,8 +1057,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            var root = ClaudeProjectState.GetProjectsRoot();
             MessageBox.Show(this,
-                $"Katalog projektu zostal przeniesiony, ale danych Claude Code (pamiec, sesje) nie udalo sie w calosci przeniesc:\n{exception.Message}\n\nSa w:\n{ClaudeProjectState.GetProjectsRoot()}",
+                $"Katalog projektu zostal przeniesiony, ale danych Claude Code (pamiec, sesje) nie udalo sie w calosci przeniesc:\n{exception.Message}\n\n" +
+                $"Pliki moga byc w obu katalogach:\n{Path.Combine(root, ClaudeProjectState.ToStateFolderName(oldPath))}\n{Path.Combine(root, ClaudeProjectState.ToStateFolderName(newPath))}",
                 "Projekty", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -1064,7 +1069,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _TryMoveProjectFolder(string oldPath, string newPath)
     {
         var claudeNote = ClaudeProjectState.Exists(oldPath, ClaudeProjectState.GetProjectsRoot())
-            ? "\n\nPamiec i sesje Claude Code tego projektu tez zostana przeniesione."
+            ? "\n\nPamiec i sesje Claude Code tego projektu tez zostana przeniesione. Pierwsza sesja w nowym katalogu zapyta ponownie o zaufanie do niego."
             : "";
         var confirm = MessageBox.Show(this,
             $"Zmienic katalog projektu?\n\nz:   {oldPath}\nna:  {newPath}{claudeNote}\n\nZamknij wczesniej VS Code, terminale i sesje agentow otwarte w tym katalogu.\nAnuluj = nic nie zostanie zapisane.",

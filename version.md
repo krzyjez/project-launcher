@@ -1,3 +1,8 @@
+# 1.1.5 2026-12-22 17:00
+- Po nieudanym zapisie rejestru karta od razu wraca do starej sciezki, takze gdy ponowne wczytanie rejestru sie nie uda.
+- Ostrzezenie o przerwanym przenoszeniu stanu Claude Code podaje stary i nowy katalog stanu; potwierdzenie uprzedza, ze pierwsza sesja w nowym katalogu zapyta o zaufanie.
+- Testy scalania stanu Claude Code: plik w konflikcie zostaje w starym katalogu, scalanie bez konfliktow usuwa stary katalog, konflikt plik-katalog, ta sama nazwa katalogu stanu dla obu sciezek.
+
 # 1.1.4 2026-12-22 14:41
 - Zmiana katalogu projektu przenosi tez pamiec i sesje Claude Code (`.claude\projects\<sciezka>`); gdy pod nowa sciezka jest juz stan, pliki sa scalane bez nadpisywania, a pozostawione pokazywane uzytkownikowi. Potwierdzenie informuje o przeniesieniu tych danych.
 - Po nieudanym zapisie rejestru i cofnieciu katalogu launcher wczytuje rejestr od nowa, zeby nastepny zapis nie wpisal niezapisanej sciezki.

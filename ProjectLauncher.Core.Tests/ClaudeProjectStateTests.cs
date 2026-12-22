@@ -48,6 +48,52 @@ public class ClaudeProjectStateTests
         Assert.Equal("x", File.ReadAllText(Path.Combine(target, "memory", "tylko-stara.md")));
         Assert.Equal("nowa", File.ReadAllText(Path.Combine(target, "memory", "MEMORY.md")));
         Assert.False(File.Exists(Path.Combine(source, "sesja-a.jsonl")));
+        Assert.Equal("stara", File.ReadAllText(Path.Combine(source, "memory", "MEMORY.md")));
+    }
+
+    [Fact]
+    public void Move_removes_old_state_after_merge_without_conflicts()
+    {
+        using var root = new TempDirectory();
+        var source = Directory.CreateDirectory(Path.Combine(root.Path, "P--stary", "memory")).Parent!.FullName;
+        File.WriteAllText(Path.Combine(source, "memory", "MEMORY.md"), "stara");
+        var target = Directory.CreateDirectory(Path.Combine(root.Path, "P--nowy")).FullName;
+        File.WriteAllText(Path.Combine(target, "sesja-b.jsonl"), "b");
+
+        var leftovers = ClaudeProjectState.Move(@"P:\stary", @"P:\nowy", root.Path);
+
+        Assert.Empty(leftovers);
+        Assert.False(Directory.Exists(source));
+        Assert.Equal("stara", File.ReadAllText(Path.Combine(target, "memory", "MEMORY.md")));
+    }
+
+    // Plik w zrodle i katalog o tej samej nazwie w celu to konflikt: plik zostaje w starym katalogu.
+    [Fact]
+    public void Move_treats_file_versus_directory_as_conflict()
+    {
+        using var root = new TempDirectory();
+        var source = Directory.CreateDirectory(Path.Combine(root.Path, "P--stary")).FullName;
+        File.WriteAllText(Path.Combine(source, "memory"), "plik");
+        Directory.CreateDirectory(Path.Combine(root.Path, "P--nowy", "memory"));
+
+        var leftovers = ClaudeProjectState.Move(@"P:\stary", @"P:\nowy", root.Path);
+
+        Assert.Equal([Path.Combine(source, "memory")], leftovers);
+        Assert.Equal("plik", File.ReadAllText(Path.Combine(source, "memory")));
+    }
+
+    // Zmiana samej wielkosci liter albo znakow zamienianych na myslnik wskazuje ten sam katalog stanu.
+    [Fact]
+    public void Move_does_nothing_when_both_paths_map_to_same_state_folder()
+    {
+        using var root = new TempDirectory();
+        var state = Directory.CreateDirectory(Path.Combine(root.Path, "P--Stary-Projekt")).FullName;
+        File.WriteAllText(Path.Combine(state, "sesja.jsonl"), "s");
+
+        var leftovers = ClaudeProjectState.Move(@"P:\Stary Projekt", @"P:\stary-projekt", root.Path);
+
+        Assert.Empty(leftovers);
+        Assert.Equal("s", File.ReadAllText(Path.Combine(state, "sesja.jsonl")));
     }
 
     [Fact]
